@@ -1,0 +1,54 @@
+{
+  "name": "ai-coding-assistant",
+  "version": "0.1.0",
+  "description": "Production-grade AI coding assistant powered by Azure OpenAI GPT-4.1",
+  "main": "dist/index.js",
+  "bin": {
+    "aicode": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/index.ts",
+    "start": "node dist/index.js",
+    "watch": "tsc --watch",
+    "lint": "eslint src --ext .ts",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "ai",
+    "coding-assistant",
+    "cli",
+    "azure-openai",
+    "gpt-4"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "openai": "^4.73.0",
+    "commander": "^12.0.0",
+    "dotenv": "^16.4.0",
+    "chalk": "^5.3.0",
+    "ora": "^8.0.0",
+    "marked": "^12.0.0",
+    "marked-terminal": "^7.0.0",
+    "@inquirer/prompts": "^7.2.0",
+    "glob": "^11.0.0",
+    "axios": "^1.7.0",
+    "cheerio": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/marked": "^6.0.0",
+    "@types/marked-terminal": "^6.0.0",
+    "@typescript-eslint/eslint-plugin": "^7.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "eslint": "^8.56.0",
+    "prettier": "^3.2.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
