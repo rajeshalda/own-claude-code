@@ -4,6 +4,7 @@
 import { AzureOpenAI } from 'openai';
 import { AzureOpenAIConfig, Message, ToolCall } from '../types';
 import { createToolRegistry, getToolDefinitions } from '../tools';
+import { ToolDisplay } from '../ui/tool-display';
 
 export class Agent {
   private client: AzureOpenAI;
@@ -89,15 +90,20 @@ Always use tools when needed rather than just describing what to do.`;
         }
 
         // Execute tool calls
+        const toolStartTime = Date.now();
+        const toolNames: string[] = [];
+
         for (const toolCall of message.tool_calls) {
           if (toolCall.type !== 'function') continue;
 
           const functionName = toolCall.function.name;
           const functionArgs = JSON.parse(toolCall.function.arguments);
+          toolNames.push(functionName);
 
           // Get tool from registry
           const tool = this.toolRegistry[functionName];
           if (!tool) {
+            ToolDisplay.showToolComplete(functionName, functionArgs, 'Unknown tool', false);
             this.conversationHistory.push({
               role: 'tool',
               tool_call_id: toolCall.id,
@@ -107,8 +113,19 @@ Always use tools when needed rather than just describing what to do.`;
             continue;
           }
 
+          // Show tool execution start
+          ToolDisplay.showToolStart(functionName, functionArgs);
+
           // Execute the tool
           const result = await tool.executor(functionArgs);
+
+          // Show tool completion
+          ToolDisplay.showToolComplete(
+            functionName,
+            functionArgs,
+            result.success ? result.output : result.error || 'Unknown error',
+            result.success
+          );
 
           // Add tool result to conversation history
           this.conversationHistory.push({
@@ -117,6 +134,12 @@ Always use tools when needed rather than just describing what to do.`;
             name: functionName,
             content: result.success ? result.output : result.error || 'Unknown error',
           });
+        }
+
+        // Show summary
+        const toolDuration = (Date.now() - toolStartTime) / 1000;
+        if (toolNames.length > 0) {
+          ToolDisplay.showDone(toolNames.length, toolDuration);
         }
       } catch (error) {
         throw new Error(

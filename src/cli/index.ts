@@ -9,28 +9,17 @@ import { markedTerminal } from 'marked-terminal';
 import { input } from '@inquirer/prompts';
 import { Agent } from '../agent';
 import { loadConfig, validateConfig, ConfigError } from '../config';
+import { WelcomeScreen } from '../ui/welcome';
 
 const marked = new Marked(markedTerminal() as any);
-
-/**
- * Show welcome banner
- */
-function showWelcomeBanner(): void {
-  console.clear();
-  console.log(
-    chalk.cyan.bold('\n╔═══════════════════════════════════════════════╗')
-  );
-  console.log(chalk.cyan.bold('║     AI Coding Assistant v0.1.0            ║'));
-  console.log(chalk.cyan.bold('╚═══════════════════════════════════════════════╝'));
-  console.log(chalk.gray('\nPowered by Azure OpenAI GPT-4.1'));
-  console.log(chalk.gray('Press Ctrl+C to exit\n'));
-}
 
 /**
  * Interactive chat mode
  */
 async function chatCommand(): Promise<void> {
-  showWelcomeBanner();
+  // Show welcome screen with status line (only once at startup)
+  await WelcomeScreen.show();
+  WelcomeScreen.showStatusLine('Try "fix typecheck errors"');
 
   let agent: Agent;
 
@@ -66,8 +55,15 @@ async function chatCommand(): Promise<void> {
   // Main loop
   while (true) {
     try {
+      // Show prompt with inquirer
       const userInput = await input({
-        message: chalk.green.bold('>'),
+        message: '\n' + chalk.gray('> '),
+        theme: {
+          prefix: '',
+          style: {
+            message: (text: string) => text,
+          },
+        },
       });
 
       const trimmedInput = userInput.trim();
@@ -87,17 +83,34 @@ async function chatCommand(): Promise<void> {
         continue;
       }
 
-      // Show thinking indicator
-      const spinner = ora({
-        text: chalk.cyan('Thinking...'),
-        spinner: 'dots',
-      }).start();
-
       try {
-        const response = await agent.chat(trimmedInput);
-        spinner.stop();
+        // Show thinking indicator with varied messages (like Claude Code)
+        const thinkingMessages = [
+          'Accomplishing', 'Actioning', 'Actualizing', 'Baking', 'Brewing',
+          'Calculating', 'Cerebrating', 'Churning', 'Clauding', 'Coalescing',
+          'Cogitating', 'Computing', 'Conjuring', 'Considering', 'Cooking',
+          'Crafting', 'Creating', 'Deliberating', 'Devising', 'Formulating',
+          'Generating', 'Iterating', 'Meditating', 'Mulling', 'Orchestrating',
+          'Pondering', 'Processing', 'Reasoning', 'Reflecting', 'Ruminating',
+          'Synthesizing', 'Thinking', 'Transmuting', 'Vibing', 'Wandering',
+          'Whirring', 'Working'
+        ];
+        const randomMessage = thinkingMessages[Math.floor(Math.random() * thinkingMessages.length)];
+        let startTime = Date.now();
 
-        console.log(chalk.blue.bold('\nAssistant:'));
+        const thinkingInterval = setInterval(() => {
+          const elapsed = Math.floor((Date.now() - startTime) / 1000);
+          process.stdout.write(
+            `\r${chalk.red('*')} ${chalk.dim(`${randomMessage}...`)} ${chalk.dim(`(${elapsed}s)`)}${' '.repeat(10)}`
+          );
+        }, 100);
+
+        const response = await agent.chat(trimmedInput);
+
+        clearInterval(thinkingInterval);
+        process.stdout.write('\r' + ' '.repeat(50) + '\r'); // Clear thinking line
+
+        // Show response directly (no "Assistant:" prefix)
         if (response) {
           const formatted = marked.parse(response);
           console.log(formatted);
@@ -105,7 +118,6 @@ async function chatCommand(): Promise<void> {
           console.log(chalk.dim('No response generated'));
         }
       } catch (error) {
-        spinner.stop();
         console.error(
           chalk.red.bold('\n✗ Error:'),
           error instanceof Error ? error.message : String(error)
@@ -174,7 +186,7 @@ async function askCommand(message: string): Promise<void> {
  * Version command
  */
 function versionCommand(): void {
-  console.log(chalk.cyan.bold('\nAI Coding Assistant v0.1.0'));
+  console.log(chalk.cyan.bold('\nNC CLI v0.1.0'));
   console.log(chalk.gray('Powered by Azure OpenAI GPT-4.1'));
   console.log(chalk.gray('Production-grade TypeScript implementation\n'));
 }
